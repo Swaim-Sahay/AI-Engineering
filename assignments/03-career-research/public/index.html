@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>03 · AI Career Research Assistant</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+      body { max-width: 840px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; background: #0f172a; color: #e2e8f0; }
+      .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+      h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+      .sub { color: #94a3b8; margin: 0 0 1rem; font-size: 0.92rem; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+      label { display: block; font-weight: 600; margin: 0.85rem 0 0.35rem; font-size: 0.9rem; }
+      input { width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font: inherit; }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 1rem; }
+      button.preset { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; }
+      button.preset:hover { background: #475569; }
+      button.submit { margin-top: 1rem; background: #3b82f6; color: #fff; border: none; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+      button.submit:disabled { opacity: 0.6; cursor: wait; }
+      .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.85rem; color: #94a3b8; }
+      .badge { padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
+      .ok { background: #14532d; color: #86efac; }
+      .err { background: #7f1d1d; color: #fca5a5; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1rem; margin: 0; font-family: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>AI Career Research Assistant</h1>
+      <p class="sub">Assignment 03 · LangChain agent + Tavily web search (<code>POST /career/analyze</code>)</p>
+
+      <div class="presets">
+        <button type="button" class="preset" data-role="Backend Developer" data-skills="JavaScript, Node.js, Express, MongoDB" data-exp="Fresher" data-loc="India" data-weeks="4">Backend (India)</button>
+        <button type="button" class="preset" data-role="Frontend Developer" data-skills="HTML, CSS, React" data-exp="Fresher" data-loc="India" data-weeks="4">Frontend (React)</button>
+        <button type="button" class="preset" data-role="AI Engineer" data-skills="" data-exp="Beginner" data-loc="United States" data-weeks="6">AI Engineer (No AI skills)</button>
+      </div>
+
+      <form id="careerForm">
+        <div class="row">
+          <div>
+            <label for="targetRole">Target Role</label>
+            <input id="targetRole" value="Backend Developer" required />
+          </div>
+          <div>
+            <label for="experienceLevel">Experience Level</label>
+            <input id="experienceLevel" value="Fresher" required />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="location">Location</label>
+            <input id="location" value="India" required />
+          </div>
+          <div>
+            <label for="weeksAvailable">Weeks Available (optional)</label>
+            <input id="weeksAvailable" type="number" min="1" max="52" value="4" />
+          </div>
+        </div>
+
+        <label for="currentSkills">Current Skills (comma-separated, empty allowed)</label>
+        <input id="currentSkills" value="JavaScript, Node.js, Express, MongoDB" />
+
+        <button class="submit" id="submitBtn" type="submit">Research Career Roadmap</button>
+      </form>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <div class="meta">
+        <span>Career Analysis & Roadmap</span>
+        <span class="badge" id="statusBadge"></span>
+      </div>
+      <pre id="output"></pre>
+    </div>
+
+    <script>
+      const form = document.getElementById('careerForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const resultCard = document.getElementById('resultCard');
+      const statusBadge = document.getElementById('statusBadge');
+      const output = document.getElementById('output');
+
+      document.querySelectorAll('.preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('targetRole').value = btn.dataset.role;
+          document.getElementById('currentSkills').value = btn.dataset.skills;
+          document.getElementById('experienceLevel').value = btn.dataset.exp;
+          document.getElementById('location').value = btn.dataset.loc;
+          document.getElementById('weeksAvailable').value = btn.dataset.weeks;
+        });
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Researching...';
+        const rawSkills = document.getElementById('currentSkills').value;
+        const currentSkills = rawSkills
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const weeksVal = document.getElementById('weeksAvailable').value.trim();
+        const payload = {
+          targetRole: document.getElementById('targetRole').value,
+          currentSkills,
+          experienceLevel: document.getElementById('experienceLevel').value,
+          location: document.getElementById('location').value,
+          ...(weeksVal ? { weeksAvailable: Number(weeksVal) } : {}),
+        };
+        try {
+          const res = await fetch('/career/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          resultCard.hidden = false;
+          statusBadge.textContent = `HTTP ${res.status}`;
+          statusBadge.className = `badge ${res.ok ? 'ok' : 'err'}`;
+          output.textContent = data.response || data.error || JSON.stringify(data, null, 2);
+        } catch (err) {
+          resultCard.hidden = false;
+          statusBadge.textContent = 'Network Error';
+          statusBadge.className = 'badge err';
+          output.textContent = err.message;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Research Career Roadmap';
+        }
+      });
+    </script>
+  </body>
+</html>

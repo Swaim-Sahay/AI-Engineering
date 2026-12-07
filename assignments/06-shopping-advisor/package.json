@@ -1,0 +1,12 @@
+{
+  "name": "06-shopping-advisor",
+  "version": "1.0.0",
+  "description": "Assignment 06 - AI Shopping Advisor and Market Comparison Agent using internal tools and TavilySearch",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "ISC"
+}

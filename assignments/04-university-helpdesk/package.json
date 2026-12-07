@@ -1,0 +1,12 @@
+{
+  "name": "04-university-helpdesk",
+  "version": "1.0.0",
+  "description": "Assignment 04 - AI University Helpdesk Agent with custom LangChain Zod tool",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "ISC"
+}

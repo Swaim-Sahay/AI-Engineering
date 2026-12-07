@@ -1,0 +1,12 @@
+{
+  "name": "03-career-research",
+  "version": "1.0.0",
+  "description": "Assignment 03 - AI Career Research Assistant using LangChain createAgent and TavilySearch",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "ISC"
+}

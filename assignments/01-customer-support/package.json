@@ -1,0 +1,13 @@
+{
+  "name": "01-customer-support",
+  "version": "1.0.0",
+  "description": "Assignment 01 - AI Customer Support Assistant using @google/genai and Express",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "check-gemini": "node src/checkGemini.js",
+    "test": "node --test"
+  },
+  "license": "ISC"
+}

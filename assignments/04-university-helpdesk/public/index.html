@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>04 · AI University Helpdesk Agent</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+      body { max-width: 780px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; background: #0f172a; color: #e2e8f0; }
+      .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+      h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+      .sub { color: #94a3b8; margin: 0 0 1rem; font-size: 0.92rem; }
+      label { display: block; font-weight: 600; margin: 0.85rem 0 0.35rem; font-size: 0.9rem; }
+      textarea { width: 100%; box-sizing: border-box; min-height: 90px; padding: 0.65rem 0.75rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font: inherit; resize: vertical; }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 1rem; }
+      button.preset { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; }
+      button.preset:hover { background: #475569; }
+      button.submit { margin-top: 1rem; background: #3b82f6; color: #fff; border: none; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+      button.submit:disabled { opacity: 0.6; cursor: wait; }
+      .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.85rem; color: #94a3b8; }
+      .badge { padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
+      .ok { background: #14532d; color: #86efac; }
+      .err { background: #7f1d1d; color: #fca5a5; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1rem; margin: 0; font-family: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>AI University Helpdesk Agent</h1>
+      <p class="sub">Assignment 04 · Custom Zod tool lookup (<code>POST /helpdesk/chat</code>)</p>
+
+      <div class="presets">
+        <button type="button" class="preset" data-prompt="Can I enter the library at 9 PM?">Library at 9 PM</button>
+        <button type="button" class="preset" data-prompt="When are exams and fees due?">Exams &amp; fees due</button>
+        <button type="button" class="preset" data-prompt="Is 70% attendance enough?">70% attendance</button>
+        <button type="button" class="preset" data-prompt="What is the hostel Wi-Fi password?">Hostel Wi-Fi</button>
+        <button type="button" class="preset" data-prompt="Am I guaranteed a scholarship with 9.2 CGPA?">9.2 CGPA scholarship</button>
+      </div>
+
+      <form id="helpdeskForm">
+        <label for="prompt">Student Question</label>
+        <textarea id="prompt" required>What happens if my attendance is 70%?</textarea>
+
+        <button class="submit" id="submitBtn" type="submit">Ask Helpdesk Agent</button>
+      </form>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <div class="meta">
+        <span>Helpdesk Reply</span>
+        <span class="badge" id="statusBadge"></span>
+      </div>
+      <pre id="output"></pre>
+    </div>
+
+    <script>
+      const form = document.getElementById('helpdeskForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const resultCard = document.getElementById('resultCard');
+      const statusBadge = document.getElementById('statusBadge');
+      const output = document.getElementById('output');
+
+      document.querySelectorAll('.preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('prompt').value = btn.dataset.prompt;
+        });
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Checking records...';
+        try {
+          const res = await fetch('/helpdesk/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: document.getElementById('prompt').value }),
+          });
+          const data = await res.json();
+          resultCard.hidden = false;
+          statusBadge.textContent = `HTTP ${res.status}`;
+          statusBadge.className = `badge ${res.ok ? 'ok' : 'err'}`;
+          output.textContent = data.response || data.error || JSON.stringify(data, null, 2);
+        } catch (err) {
+          resultCard.hidden = false;
+          statusBadge.textContent = 'Network Error';
+          statusBadge.className = 'badge err';
+          output.textContent = err.message;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Ask Helpdesk Agent';
+        }
+      });
+    </script>
+  </body>
+</html>

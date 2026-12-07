@@ -1,0 +1,12 @@
+{
+  "name": "05-expense-assistant",
+  "version": "1.0.0",
+  "description": "Assignment 05 - AI Smart Expense Assistant with deterministic JS tools and LangChain agent",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "ISC"
+}

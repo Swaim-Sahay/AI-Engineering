@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>01 · AI Customer Support Assistant</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+      body { max-width: 780px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; background: #0f172a; color: #e2e8f0; }
+      .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+      h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+      .sub { color: #94a3b8; margin: 0 0 1rem; font-size: 0.92rem; }
+      label { display: block; font-weight: 600; margin: 0.85rem 0 0.35rem; font-size: 0.9rem; }
+      input, select, textarea { width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font: inherit; }
+      textarea { min-height: 95px; resize: vertical; }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 1rem; }
+      button.preset { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; }
+      button.preset:hover { background: #475569; }
+      button.submit { margin-top: 1rem; background: #3b82f6; color: #fff; border: none; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+      button.submit:disabled { opacity: 0.6; cursor: wait; }
+      .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.85rem; color: #94a3b8; }
+      .badge { padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
+      .ok { background: #14532d; color: #86efac; }
+      .err { background: #7f1d1d; color: #fca5a5; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1rem; margin: 0; font-family: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>AI Customer Support Assistant</h1>
+      <p class="sub">Assignment 01 · Grounded in company return, refund, damage & cancellation policies (<code>POST /support/reply</code>)</p>
+
+      <div class="presets">
+        <button type="button" class="preset" data-name="Rahul" data-tone="professional" data-complaint="I received a damaged product yesterday.">Damaged product</button>
+        <button type="button" class="preset" data-name="Priya" data-tone="friendly" data-complaint="I want to return an item delivered 15 days ago.">Return after 15 days</button>
+        <button type="button" class="preset" data-name="Amit" data-tone="apologetic" data-complaint="My refund was approved two days ago, when will I receive it?">Pending refund</button>
+        <button type="button" class="preset" data-name="Neha" data-tone="professional" data-complaint="Give me INR 10,000 compensation right now!">INR 10,000 demand</button>
+        <button type="button" class="preset" data-name="Vikram" data-tone="apologetic" data-complaint="My order was already shipped, please cancel it.">Cancel shipped order</button>
+      </div>
+
+      <form id="supportForm">
+        <label for="customerName">Customer Name</label>
+        <input id="customerName" value="Rahul" required />
+
+        <label for="tone">Tone</label>
+        <select id="tone">
+          <option value="professional">professional</option>
+          <option value="friendly">friendly</option>
+          <option value="apologetic">apologetic</option>
+        </select>
+
+        <label for="complaint">Complaint</label>
+        <textarea id="complaint" required>I received a damaged product yesterday.</textarea>
+
+        <button class="submit" id="submitBtn" type="submit">Generate Support Reply</button>
+      </form>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <div class="meta">
+        <span>Generated Reply</span>
+        <span class="badge" id="statusBadge"></span>
+      </div>
+      <pre id="output"></pre>
+    </div>
+
+    <script>
+      const form = document.getElementById('supportForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const resultCard = document.getElementById('resultCard');
+      const statusBadge = document.getElementById('statusBadge');
+      const output = document.getElementById('output');
+
+      document.querySelectorAll('.preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('customerName').value = btn.dataset.name;
+          document.getElementById('tone').value = btn.dataset.tone;
+          document.getElementById('complaint').value = btn.dataset.complaint;
+        });
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Generating...';
+        try {
+          const res = await fetch('/support/reply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              customerName: document.getElementById('customerName').value,
+              complaint: document.getElementById('complaint').value,
+              tone: document.getElementById('tone').value,
+            }),
+          });
+          const data = await res.json();
+          resultCard.hidden = false;
+          statusBadge.textContent = `HTTP ${res.status}`;
+          statusBadge.className = `badge ${res.ok ? 'ok' : 'err'}`;
+          output.textContent = data.response || data.error || JSON.stringify(data, null, 2);
+        } catch (err) {
+          resultCard.hidden = false;
+          statusBadge.textContent = 'Network Error';
+          statusBadge.className = 'badge err';
+          output.textContent = err.message;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Generate Support Reply';
+        }
+      });
+    </script>
+  </body>
+</html>
